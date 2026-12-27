@@ -250,6 +250,7 @@ POST /orders
 | `EADDRINUSE: port 5000` | Another process uses port 5000. Stop it, or change `PORT` in `server/.env` (and set `VITE_API_URL` in `client/.env` to match). |
 | Tests fail to connect | Create the `bookstore_test` database (Step 2) — tests never touch your dev data. |
 | Want a clean slate | `$env:SEED_RESET="true"; npm run seed` drops and recreates all tables with fresh demo data. |
+| `Cannot find native binding` / `@rolldown/binding-win32-x64-msvc` when starting the client | Known npm bug with optional native dependencies (npm/cli#4828): the Windows binding was skipped during install. The client already lists the Windows bindings as explicit `optionalDependencies`; if an older `node_modules` is still broken, delete `client/node_modules` and `client/package-lock.json`, then run `npm install --prefix client` and `npm run dev:client` again. |
 
 ---
 
