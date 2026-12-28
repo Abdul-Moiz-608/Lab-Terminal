@@ -3,8 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Online Bookstore Management System - browse books, place orders, manage inventory." />
+    <meta name="description" content="BookHaven - Online Bookstore Management System. Enter the 3D library, browse books with live stock, save favourites and place orders." />
     <title>BookHaven — Online Bookstore</title>
+    <script>
+      // Apply the saved theme before first paint (no flash of wrong theme).
+      try {
+        var savedTheme = localStorage.getItem('bookhaven-theme');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          document.documentElement.dataset.theme = savedTheme;
+        } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch (e) { /* localStorage unavailable - default light theme */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

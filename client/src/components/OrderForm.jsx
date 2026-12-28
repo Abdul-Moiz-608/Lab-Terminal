@@ -12,11 +12,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useShop } from '../context/ShopContext';
 import api from '../services/api';
-import { formatPrice } from './BookCard';
+import { formatPrice } from './BookCover';
 
 export default function OrderForm({ book }) {
   const { user } = useAuth();
+  const { toast } = useShop();
   const navigate = useNavigate();
 
   const [quantity, setQuantity] = useState(1);
@@ -37,6 +39,8 @@ export default function OrderForm({ book }) {
       </div>
     );
   }
+
+  const qtyNumber = Number(quantity) || 0;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -64,10 +68,12 @@ export default function OrderForm({ book }) {
       setMessage(
         `${res.message} Order #${res.data.id} — total ${formatPrice(res.data.totalAmount)}. Redirecting to your orders…`
       );
+      toast(`Order #${res.data.id} placed — ${formatPrice(res.data.totalAmount)}`);
       // Q6: redirect after a successful order.
       setTimeout(() => navigate('/orders'), 1200);
     } catch (err) {
       setError(err.message);
+      toast(err.message, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -77,51 +83,74 @@ export default function OrderForm({ book }) {
     <form className="order-form" onSubmit={handleSubmit}>
       <h3>Place Your Order</h3>
 
-      <label>
+      <label className="field">
         Your name
         <input
           type="text"
           value={customerName}
           onChange={(e) => setCustomerName(e.target.value)}
+          autoComplete="name"
           required
         />
       </label>
 
-      <label>
+      <label className="field">
         Email
         <input
           type="email"
           value={customerEmail}
           onChange={(e) => setCustomerEmail(e.target.value)}
+          autoComplete="email"
           required
         />
       </label>
 
-      <label>
+      <label className="field">
         Delivery address
         <input
           type="text"
           placeholder="House, street, city"
           value={address}
           onChange={(e) => setAddress(e.target.value)}
+          autoComplete="street-address"
           required
         />
       </label>
 
-      <label>
-        Quantity
-        <input
-          type="number"
-          min="1"
-          max={book.stock}
-          value={quantity}
-          onChange={(e) => setQuantity(e.target.value)}
-          required
-        />
-      </label>
+      <div className="field">
+        <span className="field-label" id="order-qty-label">Quantity</span>
+        <div className="qty-stepper" aria-labelledby="order-qty-label">
+          <button
+            type="button"
+            onClick={() => setQuantity(Math.max(1, qtyNumber - 1))}
+            disabled={qtyNumber <= 1}
+            aria-label="Decrease quantity"
+          >
+            −
+          </button>
+          <input
+            type="number"
+            min="1"
+            max={book.stock}
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            aria-label="Quantity"
+            required
+          />
+          <button
+            type="button"
+            onClick={() => setQuantity(Math.min(book.stock, qtyNumber + 1))}
+            disabled={qtyNumber >= book.stock}
+            aria-label="Increase quantity"
+          >
+            +
+          </button>
+          <span className="qty-stock-note">{book.stock} available</span>
+        </div>
+      </div>
 
       <p className="order-total">
-        Total: <strong>{formatPrice(Number(book.price) * (Number(quantity) || 0))}</strong>
+        Total: <strong>{formatPrice(Number(book.price) * qtyNumber)}</strong>
         <span className="order-total-note"> (confirmed by the server)</span>
       </p>
 
@@ -133,6 +162,7 @@ export default function OrderForm({ book }) {
         className="btn btn-primary btn-block"
         disabled={submitting || book.stock === 0}
       >
+        {submitting && <span className="btn-spinner" aria-hidden="true" />}
         {book.stock === 0 ? 'Out of Stock' : submitting ? 'Placing order…' : 'Place Order'}
       </button>
     </form>

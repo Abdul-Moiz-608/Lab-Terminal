@@ -7,9 +7,13 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useShop } from '../context/ShopContext';
+import AuthShell from '../components/AuthShell';
+import PasswordField from '../components/PasswordField';
 
 export default function Login() {
   const { login } = useAuth();
+  const { toast } = useShop();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -17,13 +21,22 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [touched, setTouched] = useState(false);
+
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   async function handleSubmit(event) {
     event.preventDefault();
+    setTouched(true);
+    if (!emailValid) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
-      await login(email, password);
+      const user = await login(email, password);
+      toast(`Welcome back, ${user.name}`);
       navigate(location.state?.from || '/orders');
     } catch (err) {
       setError(err.message);
@@ -32,48 +45,78 @@ export default function Login() {
     }
   }
 
+  function fillDemo(demoEmail, demoPassword) {
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setError('');
+  }
+
   return (
-    <main className="container auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>Welcome back</h1>
-        <p className="muted">Log in to order books and view your orders.</p>
+    <AuthShell
+      title="Welcome back"
+      subtitle="Log in to order books and view your orders."
+      onSubmit={handleSubmit}
+    >
+      <label className="field">
+        Email
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onBlur={() => setTouched(true)}
+          placeholder="you@example.com"
+          autoComplete="email"
+          required
+        />
+        {touched && email && !emailValid && (
+          <span className="field-hint field-hint-error">
+            That email does not look complete yet.
+          </span>
+        )}
+      </label>
 
-        <label>
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            required
-          />
-        </label>
+      <PasswordField
+        label="Password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder="Your password"
+        autoComplete="current-password"
+      />
 
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Your password"
-            required
-          />
-        </label>
+      {error && <p className="alert alert-error">{error}</p>}
 
-        {error && <p className="alert alert-error">{error}</p>}
+      <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+        {submitting && <span className="btn-spinner" aria-hidden="true" />}
+        {submitting ? 'Logging in…' : 'Login'}
+      </button>
 
-        <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-          {submitting ? 'Logging in…' : 'Login'}
-        </button>
+      <p className="auth-switch">
+        New here? <Link to="/register">Create an account</Link>
+      </p>
 
-        <p className="auth-switch">
-          New here? <Link to="/register">Create an account</Link>
+      <div className="auth-demo">
+        <p>Demo accounts (seeded) — tap to fill:</p>
+        <div className="auth-demo-actions">
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => fillDemo('admin@bookstore.com', 'Admin@123')}
+          >
+            Admin demo
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => fillDemo('ali@example.com', 'Customer@123')}
+          >
+            Customer demo
+          </button>
+        </div>
+        <p className="auth-demo-text">
+          Admin: admin@bookstore.com / Admin@123 · Customer: ali@example.com /
+          Customer@123
         </p>
-        <p className="auth-demo">
-          Demo accounts — Admin: admin@bookstore.com / Admin@123 ·
-          Customer: ali@example.com / Customer@123
-        </p>
-      </form>
-    </main>
+      </div>
+    </AuthShell>
   );
 }

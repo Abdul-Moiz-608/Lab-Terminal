@@ -136,11 +136,16 @@ Lab-Terminal/
         ├── App.jsx         # React Router routes + Protected/Admin route guards
         ├── index.css       # all styling (CSS-generated book covers, no external images)
         ├── services/api.js # fetch wrapper (credentials: 'include' for the session cookie)
-        ├── context/AuthContext.jsx
-        ├── components/     # Navbar, BookCard, BookList, SearchBar, OrderForm, Footer
+        ├── context/        # AuthContext, ThemeContext (dark/light), ShopContext
+        │                   # (wishlist, quick view, toasts)
+        ├── components/     # Q5: Navbar, BookCard, BookList, SearchBar, OrderForm, Footer
+        │                   # + LibraryEntrance (3D landing), QuickView, WishlistDrawer,
+        │                   #   BookCover, Reveal, StatCounter, Skeleton, ConfirmModal…
         └── pages/          # Home, Books, BookDetails, Orders, Login, Register,
                             # AdminBooks, AdminOrders, NotFound
 ```
+
+**Frontend experience:** the home page opens with a pure-CSS **3D library entrance** — bookshelves receding in perspective, a glowing arched doorway whose doors swing open as the camera zooms through ("Enter the Library"), mouse parallax and floating dust particles. Below it: animated counters and category cards computed from the real catalogue, featured/recently-viewed books, and scroll-reveal sections. The store adds dark/light themes, a wishlist drawer and quick-view ordering (saved on this device), category chips + sorting + price filter, skeleton loading, order status timelines, admin stat cards with a confirm-delete modal, and toast notifications — all with **zero extra npm packages** and full `prefers-reduced-motion` support, so updating is just `git pull` + restart the client.
 
 **Architecture:** the React app (port 5173) talks to the Express REST API (port 5000) over JSON. Express routes delegate to controllers; controllers use Sequelize models; Sequelize generates parameterized SQL for PostgreSQL. Login state lives in a server-side `express-session`; the browser only holds an `httpOnly` cookie, sent on every API call via `credentials: 'include'`.
 

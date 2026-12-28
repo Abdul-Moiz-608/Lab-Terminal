@@ -6,9 +6,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useShop } from '../context/ShopContext';
+import AuthShell from '../components/AuthShell';
+import PasswordField from '../components/PasswordField';
 
 export default function Register() {
   const { register } = useAuth();
+  const { toast } = useShop();
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
@@ -16,13 +20,26 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [touched, setTouched] = useState(false);
+
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   async function handleSubmit(event) {
     event.preventDefault();
+    setTouched(true);
+    if (!emailValid) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
-      await register(name, email, password);
+      const user = await register(name, email, password);
+      toast(`Account created — welcome to BookHaven, ${user.name}`);
       navigate('/books');
     } catch (err) {
       setError(err.message);
@@ -32,55 +49,64 @@ export default function Register() {
   }
 
   return (
-    <main className="container auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>Create your account</h1>
-        <p className="muted">Join BookHaven to order books in seconds.</p>
+    <AuthShell
+      title="Create your account"
+      subtitle="Join BookHaven to order books in seconds."
+      onSubmit={handleSubmit}
+    >
+      <label className="field">
+        Full name
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Your name"
+          autoComplete="name"
+          required
+        />
+      </label>
 
-        <label>
-          Full name
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            required
-          />
-        </label>
+      <label className="field">
+        Email
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onBlur={() => setTouched(true)}
+          placeholder="you@example.com"
+          autoComplete="email"
+          required
+        />
+        {touched && email && !emailValid && (
+          <span className="field-hint field-hint-error">
+            That email does not look complete yet.
+          </span>
+        )}
+      </label>
 
-        <label>
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            required
-          />
-        </label>
+      <PasswordField
+        label="Password (at least 6 characters)"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder="Choose a password"
+        autoComplete="new-password"
+        minLength={6}
+        showStrength
+      />
 
-        <label>
-          Password (at least 6 characters)
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Choose a password"
-            minLength={6}
-            required
-          />
-        </label>
+      {error && <p className="alert alert-error">{error}</p>}
 
-        {error && <p className="alert alert-error">{error}</p>}
+      <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+        {submitting && <span className="btn-spinner" aria-hidden="true" />}
+        {submitting ? 'Creating account…' : 'Register'}
+      </button>
 
-        <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-          {submitting ? 'Creating account…' : 'Register'}
-        </button>
-
-        <p className="auth-switch">
-          Already have an account? <Link to="/login">Login</Link>
-        </p>
-      </form>
-    </main>
+      <p className="auth-switch">
+        Already have an account? <Link to="/login">Login</Link>
+      </p>
+      <p className="auth-demo-text">
+        Your password is bcrypt-hashed before it is stored — never kept as plain text.
+      </p>
+    </AuthShell>
   );
 }
