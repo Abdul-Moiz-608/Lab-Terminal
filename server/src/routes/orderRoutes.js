@@ -6,6 +6,7 @@
  *   GET  /api/orders                      my orders
  *   GET  /api/orders/all                  all customer orders (admin)
  *   GET  /api/orders/customer/:customerId orders of one customer (Q3)
+ *   PATCH /api/orders/:id/status          update order status (admin)
  */
 const express = require('express');
 const orderController = require('../controllers/orderController');
@@ -19,5 +20,6 @@ router.post('/', orderController.createOrder);
 router.get('/', orderController.getMyOrders);
 router.get('/all', isAdmin, orderController.getAllOrders);
 router.get('/customer/:customerId', orderController.getCustomerOrders);
+router.patch('/:id/status', isAdmin, orderController.updateOrderStatus);
 
 module.exports = router;

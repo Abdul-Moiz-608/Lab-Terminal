@@ -10,6 +10,7 @@ export default function ConfirmModal({
   message,
   confirmLabel = 'Delete',
   busy = false,
+  busyLabel = 'Deleting…',
   onConfirm,
   onCancel,
 }) {
@@ -49,7 +50,7 @@ export default function ConfirmModal({
             onClick={onConfirm}
             disabled={busy}
           >
-            {busy ? 'Deleting…' : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </button>
         </div>
       </div>

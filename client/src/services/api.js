@@ -57,6 +57,12 @@ export const api = {
     request('/api/orders', { method: 'POST', body: JSON.stringify(data) }),
   myOrders: () => request('/api/orders'),
   allOrders: () => request('/api/orders/all'),
+  // Admin: confirm / ship / deliver / cancel an order.
+  updateOrderStatus: (id, status) =>
+    request(`/api/orders/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
 };
 
 export default api;

@@ -2112,6 +2112,39 @@ html[data-theme="dark"] .badge-status-confirmed { color: #93c5fd; }
 html[data-theme="dark"] .badge-status-shipped { color: #c4b5fd; }
 html[data-theme="dark"] .badge-status-delivered { color: #86efac; }
 html[data-theme="dark"] .badge-status-cancelled { color: #fca5a5; }
+/* Admin order-status controls (Confirm / Ship / Deliver / Cancel) */
+.order-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px dashed var(--border);
+}
+.order-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-cancel-order {
+  color: #b91c1c;
+  border-color: rgba(185, 28, 28, 0.45);
+}
+.btn-cancel-order:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.1);
+  border-color: rgba(185, 28, 28, 0.7);
+}
+html[data-theme="dark"] .btn-cancel-order { color: #fca5a5; }
+.order-action-note {
+  color: var(--muted, #5a6b68);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.order-action-error {
+  flex-basis: 100%;
+  margin: 0;
+}
 .order-items {
   list-style: none;
   margin: 0;

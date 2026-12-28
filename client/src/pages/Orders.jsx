@@ -49,7 +49,7 @@ function StatusTimeline({ status }) {
   );
 }
 
-export function OrderCard({ order, showCustomer = false, index = 0 }) {
+export function OrderCard({ order, showCustomer = false, index = 0, actions = null }) {
   const totalQty = order.items?.reduce((sum, item) => sum + item.quantity, 0) || 0;
   return (
     <Reveal delay={Math.min(index, 6) * 70}>
@@ -105,6 +105,8 @@ export function OrderCard({ order, showCustomer = false, index = 0 }) {
         </ul>
 
         <StatusTimeline status={order.status} />
+
+        {actions}
       </article>
     </Reveal>
   );

@@ -207,6 +207,7 @@ All responses use one shape: `{ "success": true|false, "message": "...", "data":
 | GET | `/api/orders` | Customer | My orders with items + book details |
 | GET | `/api/orders/customer/:customerId` | Self/Admin | All orders of a particular customer (Q3 associations) |
 | GET | `/api/orders/all` | **Admin** | Every customer's orders |
+| PATCH | `/api/orders/:id/status` | **Admin** | Update order status `{ status }`: Pending → Confirmed → Shipped → Delivered, or Cancelled from Pending/Confirmed (stock restored). 400 invalid/backward transition, 404 unknown order |
 
 **Example — place an order (after logging in so the session cookie exists):**
 

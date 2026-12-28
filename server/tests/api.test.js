@@ -373,6 +373,105 @@ describe('Q3 orders by customer via associations', () => {
   });
 });
 
+describe('Admin order status management (confirm/ship/deliver/cancel)', () => {
+  let flowOrderId;
+
+  it('admin confirms a Pending order and progresses it to Delivered', async () => {
+    const created = await customerAgent
+      .post('/api/orders')
+      .send({ bookId: programmingBook.id, quantity: 1 })
+      .expect(201);
+    flowOrderId = created.body.data.id;
+    assert.equal(created.body.data.status, 'Pending');
+
+    for (const status of ['Confirmed', 'Shipped', 'Delivered']) {
+      const res = await adminAgent
+        .patch(`/api/orders/${flowOrderId}/status`)
+        .send({ status })
+        .expect(200);
+      assert.equal(res.body.success, true);
+      assert.equal(res.body.data.status, status);
+    }
+
+    // The customer sees the final status on their own orders.
+    const mine = await customerAgent.get('/api/orders').expect(200);
+    const mineOrder = mine.body.data.find((o) => o.id === flowOrderId);
+    assert.equal(mineOrder.status, 'Delivered');
+  });
+
+  it('rejects skipped, backward and final-state transitions (400)', async () => {
+    const created = await customerAgent
+      .post('/api/orders')
+      .send({ bookId: programmingBook.id, quantity: 1 })
+      .expect(201);
+    const id = created.body.data.id;
+
+    // Cannot skip confirmation, and unknown statuses are invalid.
+    await adminAgent.patch(`/api/orders/${id}/status`).send({ status: 'Shipped' }).expect(400);
+    await adminAgent.patch(`/api/orders/${id}/status`).send({ status: 'Delivered' }).expect(400);
+    await adminAgent.patch(`/api/orders/${id}/status`).send({ status: 'Foo' }).expect(400);
+    await adminAgent.patch(`/api/orders/${id}/status`).send({}).expect(400);
+
+    await adminAgent.patch(`/api/orders/${id}/status`).send({ status: 'Confirmed' }).expect(200);
+    // Cannot move backwards.
+    await adminAgent.patch(`/api/orders/${id}/status`).send({ status: 'Pending' }).expect(400);
+
+    // Delivered is final.
+    await adminAgent
+      .patch(`/api/orders/${flowOrderId}/status`)
+      .send({ status: 'Cancelled' })
+      .expect(400);
+  });
+
+  it('same-status update is a harmless 200 no-op', async () => {
+    const res = await adminAgent
+      .patch(`/api/orders/${flowOrderId}/status`)
+      .send({ status: 'Delivered' })
+      .expect(200);
+    assert.equal(res.body.data.status, 'Delivered');
+  });
+
+  it('customers get 403 and anonymous users get 401', async () => {
+    await customerAgent
+      .patch(`/api/orders/${flowOrderId}/status`)
+      .send({ status: 'Confirmed' })
+      .expect(403);
+    await request(app)
+      .patch(`/api/orders/${flowOrderId}/status`)
+      .send({ status: 'Confirmed' })
+      .expect(401);
+  });
+
+  it('unknown order returns 404; invalid id returns 400', async () => {
+    await adminAgent.patch('/api/orders/99999/status').send({ status: 'Confirmed' }).expect(404);
+    await adminAgent.patch('/api/orders/xyz/status').send({ status: 'Confirmed' }).expect(400);
+  });
+
+  it('cancelling restores stock exactly once', async () => {
+    const before = await Book.findByPk(orderBook.id);
+    const created = await customerAgent
+      .post('/api/orders')
+      .send({ bookId: orderBook.id, quantity: 2 })
+      .expect(201);
+    const id = created.body.data.id;
+    assert.equal((await Book.findByPk(orderBook.id)).stock, before.stock - 2);
+
+    const res = await adminAgent
+      .patch(`/api/orders/${id}/status`)
+      .send({ status: 'Cancelled' })
+      .expect(200);
+    assert.equal(res.body.data.status, 'Cancelled');
+    assert.equal((await Book.findByPk(orderBook.id)).stock, before.stock);
+
+    // Repeating the cancel must not inflate stock again.
+    await adminAgent.patch(`/api/orders/${id}/status`).send({ status: 'Cancelled' }).expect(200);
+    assert.equal((await Book.findByPk(orderBook.id)).stock, before.stock);
+
+    // Cancelled is final.
+    await adminAgent.patch(`/api/orders/${id}/status`).send({ status: 'Confirmed' }).expect(400);
+  });
+});
+
 describe('Q7 security middleware', () => {
   it('Helmet security headers are present', async () => {
     const res = await request(app).get('/').expect(200);

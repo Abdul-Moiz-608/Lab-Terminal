@@ -8,9 +8,9 @@
  *   isAuthenticated - only logged-in users may continue (else 401).
  *                     Protects the customer dashboard / orders.
  *   isAdmin         - only users whose role is 'admin' may continue
- *                     (else 403). Restricts book management, so a
- *                     customer cannot add/update/delete books even
- *                     by calling the API directly.
+ *                     (else 403). Restricts book management and order
+ *                     status updates, so a customer cannot do either
+ *                     even by calling the API directly.
  */
 
 function isAuthenticated(req, res, next) {
@@ -33,7 +33,7 @@ function isAdmin(req, res, next) {
   if (req.session.role !== 'admin') {
     return res.status(403).json({
       success: false,
-      message: 'Access denied. Only admins can manage books',
+      message: 'Access denied. Only admins can perform this action',
     });
   }
   return next();
